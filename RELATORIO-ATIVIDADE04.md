@@ -2,7 +2,7 @@
 
 **Uso de um agente de codificação para implementar uma melhoria em um projeto open source**
 
-- **Aluno:** [PREENCHER]
+- **Aluno:** Hugo Ryan Santos de França Silva — matrícula 20230103070
 - **Data da sessão:** 27/11/2026, das 08:14 às ~08:55 (horário local, -03:00)
 - **Fork:** https://github.com/hugo-ryanf/BrasilAPI, branch `feat/placa`
 - **Fontes deste relatório:** `NOTAS-AGENTE.md` (diário escrito pelo agente ao fim de cada
@@ -225,11 +225,57 @@ divergências conhecidas no endpoint de CPF e pedia para não copiá-las.
 ## 8. Avaliação pessoal
 
 ### Familiaridade prévia com as tecnologias
-[PREENCHER: Next.js, Vitest, ESLint/Prettier, OpenAPI, Git/GitHub CLI, agentes de codificação]
+Já tinha familiaridade com todas as tecnologias envolvidas:
+
+- **JavaScript/TypeScript, Next.js e React:** a stack do projeto, incluindo API routes em
+  `pages/api/` e middlewares.
+- **APIs REST:** rotas, validação de entrada e códigos de erro HTTP. Já tinha construído APIs
+  também em Python, com FastAPI.
+- **Vitest, ESLint e Prettier:** testes, lint e formatação, incluindo hooks de pre-commit
+  (`husky` + `lint-staged`).
+- **OpenAPI:** documentação de endpoints em OpenAPI 3.0.
+- **Git e GitHub CLI:** uso no dia a dia, com branches de feature, commits atômicos, fork e
+  `upstream`.
+- **Agentes de codificação:** já usava o Claude Code em outros projetos.
+
+Como a stack não era novidade, consegui avaliar com segurança o que o agente produziu e me
+concentrar no processo: como estruturar as etapas, onde pôr o checkpoint e como conferir o
+trabalho dos subagentes.
 
 ### O que aprendi
-[PREENCHER]
+
+1. **"Teste passando" não prova que o código foi verificado.** Dos 4 testes do CPF, 2 passam sem
+   checar nada, porque os `expect` estão num `catch` que nunca roda. O que resolveu foi o teste
+   de mutação: quebrar o código de propósito e ver os testes certos falharem. Mesmo assim, a
+   primeira suíte da placa tinha 22 testes verdes e deixava passar regex sem âncora.
+2. **Uma revisão sem contexto acha o que quem implementou não vê.** O revisor recebeu só a
+   descrição da feature e encontrou 5 problemas reais que o agente principal tinha deixado
+   passar, incluindo o buraco nas regex.
+3. **Delegar a um subagente exige um prompt completo.** O subagente começa sem a conversa. Os que
+   deram certo receberam o contrato exato, um único arquivo para criar, uma lista do que não
+   fazer e um comando de verificação obrigatório.
+4. **A documentação do projeto também erra.** O CLAUDE.md traz um caminho de import que não
+   existe, uma versão de Node diferente da do `package.json` e uma regra de lint que o próprio
+   `main` não cumpre. Seguir o documento sem conferir o código teria quebrado o teste.
+5. **O ambiente pesa tanto quanto o código.** O CRLF do Git para Windows gerou 19.638 erros
+   falsos de lint, e a versão do Node teve que ser isolada só para este projeto.
+6. **O checkpoint é onde ficam as decisões que são minhas.** O agente parou para eu escolher
+   entre mexer em arquivos do upstream e burlar o hook de commit, em vez de decidir sozinho.
 
 ### Avaliação do resultado
-[PREENCHER: qualidade do código e dos testes, quanto do trabalho exigiu intervenção sua,
-confiança na entrega, o que faria diferente]
+
+- **Funcionamento:** o endpoint faz o que a especificação pede. Os 5 exemplos do enunciado
+  respondem como esperado, a suíte tem 28 testes passando, o `npm run fix` termina com 0 erros, o
+  build de produção funciona e a documentação aparece na `/docs`. Os testes de mutação me dão
+  confiança de que os testes verificam o comportamento de verdade.
+- **Minha intervenção foi pequena:** o prompt inicial, a resposta ao checkpoint e, depois da
+  entrega, pedidos de ajuste no repositório da disciplina. Da criação do fork ao push foram
+  cerca de 40 minutos. O agente fez o resto e, quando eu pedi, também os commits.
+- **Limitações:**
+  - O endpoint valida só o formato e não informa se a placa existe.
+  - O commit de lint e os arquivos de diário impediriam um PR direto no upstream. Isso foi
+    aceitável aqui, porque não haveria PR.
+- **O que eu faria diferente:**
+  - Pedir desde o plano casos de teste para as âncoras das regex.
+  - Pedir que o agente medisse o lint do `main` antes de planejar.
+  - Manter os diários numa branch separada da feature.

@@ -55,9 +55,10 @@ para a saída ficar focada (no `vite.config.js` ele está ligado por padrão).
 ### Divergências / coisas inesperadas
 - **Versão do Node:** `CLAUDE.md` diz `Node >=20 <22` e `.nvmrc` diz `20`, mas
   `package.json` declara `"engines": { "node": "24.x" }`. Segui o CLAUDE.md (instrução do
-  usuário). Não há `engine-strict`, então o install não bloqueou; nenhum aviso `EBADENGINE`
-  apareceu no trecho capturado (só as últimas 25 linhas da saída foram guardadas — [CONFIRMAR]
-  se houve aviso no início).
+  usuário). Não há `engine-strict`, então o install não bloqueou. O aviso `EBADENGINE` não
+  apareceu no trecho capturado (só as últimas 25 linhas foram guardadas), mas foi **confirmado
+  depois** com `npm install --dry-run`: `npm warn EBADENGINE … package: 'brasilapi@1.0.0',
+  required: { npm: '>=10', node: '24.x' }, current: { node: 'v20.20.2' }` — aviso só, sem bloqueio.
 - **Hook do Claude Code no repo:** `.claude/settings.json` registra um hook `PreToolUse`
   com caminho absoluto `/Users/cora/git/BrasilAPI/.claude/hooks/pre-merge-check.sh`
   (máquina de um mantenedor). Nesta máquina o caminho não existe; o hook só intercepta
@@ -373,4 +374,12 @@ Commit: `3e74585 fix(placa): aplica achados da revisão independente`.
   mas o `ALTERACOES.md` cita `npm run build`; rodei para não documentar algo não testado. Parei o
   dev antes (os dois usam `.next`).
 - **Antes de matar processos**, confirmei pela linha de comando que eram o `next` deste projeto.
-- O relatório se apoia nestas notas, no `git log` e em saídas de comando.
+- O relatório se apoia nestas notas, no `git log` e em saídas de comando; os poucos
+  `[CONFIRMAR]` iniciais foram resolvidos na pós-entrega.
+
+### Pós-entrega
+- O aluno preencheu nome, matrícula e familiaridade (“tenho familiaridade com todas as
+  tecnologias citadas”); o agente redigiu as seções “O que aprendi” e “Avaliação do resultado” a
+  partir destas notas, a pedido do aluno, para revisão dele.
+- Pendência `[CONFIRMAR]` resolvida: aviso `EBADENGINE` (reproduzido com
+  `npm install --dry-run`).
