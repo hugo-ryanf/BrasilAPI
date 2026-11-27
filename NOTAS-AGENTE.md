@@ -201,3 +201,91 @@ converter; testar no terminal com os exemplos; commit.
   `String.fromCharCode(92)`. Não afetou o projeto.
 - Primeira versão da mensagem de erro tinha um template literal quebrado em 3 linhas
   (difícil de ler); refatorado para `const placaExibida = placa || '(vazia)'`.
+
+Commit: `c9da84e feat(placa): adiciona serviço de validação e conversão de placas` (hook passou).
+
+---
+
+## Etapa 3 — Rota, testes e documentação (08:36–08:38)
+
+### Pedido
+Rota `pages/api/placa/v1/[placa].js` no padrão do CLAUDE.md; depois **dois subagentes em
+paralelo** — um escreve `tests/placa-v1.test.js`, outro `pages/docs/doc/placa.json` (OpenAPI
+3.0, `ErrorMessage` nos erros); rodar os testes novos com o servidor ligado e corrigir até
+passarem; `npm run fix` sem erro; commit.
+
+### Rota (agente principal)
+`pages/api/placa/v1/[placa].js`: `app().get(getPlaca)`; o handler lê `request.query.placa`,
+chama `consultarPlaca` e responde `status(200).json(data)`. **Sem try/catch** — o
+`BadRequestError` lançado pelo serviço vira rejeição da função `async` e o `next-connect`
+entrega ao `errorHandler`. Não importa `BadRequestError` (o template do CLAUDE.md importa,
+mas aqui ficaria sem uso e o ESLint acusaria `no-unused-vars`).
+
+Smoke test com `curl` (08:37):
+| URL | Resultado |
+|---|---|
+| `/api/placa/v1/ABC1234`, `abc-1234`, `ABC%201234` | 200 `{"placa":"ABC1234","padrao":"antigo","placa_equivalente":"ABC1C34"}` |
+| `/api/placa/v1/ABC1C34` | 200 `{"placa":"ABC1C34","padrao":"mercosul","placa_equivalente":"ABC1234"}` |
+| `/api/placa/v1/ABC1K34` | 200 `{… "placa_equivalente":null}` |
+| `/api/placa/v1/AB12345`, `%20`, `ABC%401234` | 400 `{"message":"Placa … inválida. …","type":"bad_request","name":"BadRequestError"}` |
+| `/api/placa/v1/` | **308** (redirect do Next que remove a barra final) — o plano previa 404; corrigido aqui |
+| headers de `ABC1234` | `Access-Control-Allow-Origin: *`, `Cache-Control: max-age=0, s-maxage=86400, stale-while-revalidate, public` (cache padrão de 24h do `app()`) |
+
+### `basic_info.json` (agente principal, em paralelo aos subagentes)
+`"PLACA"` adicionado ao grupo `"Geral"` de `x-tagGroups` (aprovado no checkpoint).
+
+### Subagentes (disparados em paralelo às 08:38, tipo `general-purpose`, em segundo plano)
+Os dois receberam prompts autocontidos (começam sem o contexto desta conversa) com:
+o contrato exato do endpoint (JSON de sucesso/erro), os arquivos a ler, o único arquivo que
+podem criar, proibições (não rodar `git`, não rodar `npm test` — `kill-port 3000` derrubaria o
+servidor —, não adicionar dependências, não tocar em outros arquivos) e um comando de
+verificação obrigatório antes de terminar.
+- **Subagente de testes** — escrever `tests/placa-v1.test.js` com os 16 casos do plano;
+  import `./helpers/cors` (avisado de que o CLAUDE.md e o guia estão errados nesse ponto);
+  sucesso com `toEqual` no objeto inteiro; erro com `rejects.toMatchObject`; proibido `expect`
+  em `catch` (citando o teste do CPF); títulos únicos (`@vitest/no-identical-title`).
+  Verificação: `npx vitest run tests/placa-v1.test.js` + `npx eslint tests/placa-v1.test.js`.
+- **Subagente de docs** — escrever `pages/docs/doc/placa.json`: tag `PLACA`, path
+  `/placa/v1/{placa}`, schema local `PlacaInfo` (`placa`, `padrao` com `enum`,
+  `placa_equivalente` `nullable`), 3 exemplos na 200, 400 com `$ref` ao `ErrorMessage` global
+  (sem redeclará-lo), checar colisão de nomes de schema (o `lodash.merge` sobrescreveria).
+  Verificação: `JSON.parse` + `npx vitest run tests/docs-spec-refs.test.js`.
+
+### Retorno dos subagentes
+**Docs** (13 tool calls, ~98 s): criou `placa.json` (tag `PLACA`; `summary` + `description` em
+markdown com as regras e a ressalva de que a equivalência é regra de conversão, não histórico;
+parâmetro `placa` obrigatório com `example`; 200 com `$ref: PlacaInfo` e `examples` nomeados —
+antigo, Mercosul, Mercosul sem equivalente; 400 com `$ref: ErrorMessage`; `PlacaInfo` com
+`required` nos 3 campos, `enum` em `padrao`, `nullable` em `placa_equivalente`). Decisões dele:
+2 espaços (19 de 32 arquivos da pasta + `.editorconfig`), **sem `pattern`** no parâmetro (a API
+aceita minúsculas/hífen/espaço, um regex estrito mentiria), sem 404/500 (o serviço não os
+lança). Verificações dele: `JSON ok`, `docs-spec-refs` 1/1. Ele notou que `basic_info.json` já
+tinha `PLACA` (eu tinha editado em paralelo) e não mexeu.
+
+**Testes** (11 tool calls, ~119 s): criou `tests/placa-v1.test.js` com **22 testes** — 10 de
+200 (`test.each`, `toEqual` no objeto inteiro), 8 de 400 (`rejects.toMatchObject` com `name`,
+`type` e a **mensagem completa**; o caso `AB12345` também com
+`rejects.toHaveProperty('response.data', {...})`, que compara por igualdade) e 4 de CORS do
+`testCorsForRoute`. Nenhum `try/catch`. Primeira execução do ESLint dele: 6 erros de Prettier
+(quebra de linha), corrigidos por ele antes de entregar. Verificou o endpoint com `curl` antes
+de escrever os testes; nenhum problema no endpoint.
+
+### Verificação pelo agente principal
+| Hora | Comando | Resultado |
+|---|---|---|
+| 08:36 | li `placa.json` e `placa-v1.test.js` inteiros | conformes ao plano e às regras |
+| 08:36 | `curl /docs` + leitura do `__NEXT_DATA__` | spec servida tem `/placa/v1/{placa}`, `PlacaInfo`, `ErrorMessage` global, tag `PLACA` no grupo `Geral` |
+| 08:36 | `npx vitest run tests/placa-v1.test.js` | **22/22 passed** |
+| 08:36 | **mutação 1:** `+ 1` na conversão antigo→Mercosul | **5 falharam** (exatamente os 5 casos antigo→Mercosul) |
+| 08:37 | **mutação 2:** `if (!padrao)` → `if (false)` (validação desligada) | **8 falharam** (exatamente os 8 casos de 400) |
+| 08:37 | `git checkout services/placa.js` + suíte de novo | 22/22 passed (serviço intacto) |
+| 08:37 | `npm run fix` | 0 erros, 15 warnings (`no-console`, pré-existentes), exit 0 |
+| 08:37 | `npx vitest run tests/docs-spec-refs.test.js` | 1/1 passed |
+
+**Por que a mutação:** o CPF mostrou que “passed” não prova nada se o `expect` não roda. Quebrar o
+código de propósito e ver os testes certos falharem prova que eles verificam o comportamento.
+
+### Decisões
+- `test.each` com `$descricao` nos títulos mantém títulos únicos (`@vitest/no-identical-title`).
+- Coverage não foi medido: os testes são E2E contra o `next dev` (outro processo), então o
+  istanbul do processo do Vitest não instrumenta o serviço — o número sairia 0% e enganaria.

@@ -1,0 +1,116 @@
+{
+  "tags": [
+    {
+      "name": "PLACA",
+      "description": "Validação do formato de placas de veículos brasileiras e conversão entre o padrão antigo (<code>ABC1234</code>) e o padrão Mercosul (<code>ABC1C34</code>). Não consulta registro de veículos."
+    }
+  ],
+  "paths": {
+    "/placa/v1/{placa}": {
+      "get": {
+        "tags": ["PLACA"],
+        "summary": "Valida uma placa de veículo e retorna a equivalente no outro padrão",
+        "description": "Valida o **formato** de uma placa de veículo brasileira, identifica o padrão e retorna a placa equivalente no outro padrão. Não consulta registro de veículos: a resposta não informa se a placa existe ou está vinculada a algum veículo.\n\n- **Padrão antigo:** 3 letras + 4 números (ex.: `ABC1234`).\n- **Padrão Mercosul:** 3 letras + 1 número + 1 letra + 2 números (ex.: `ABC1C34`).\n\nA conversão troca apenas o 5º caractere: número vira letra (0→A, 1→B, …, 9→J) e vice-versa. Placas Mercosul com 5º caractere de K a Z já foram emitidas no padrão Mercosul e não têm equivalente no padrão antigo; nesse caso `placa_equivalente` é `null`.\n\nUma placa Mercosul com 5º caractere de A a J pode ter sido emitida diretamente nesse padrão: o equivalente retornado é o resultado da regra de conversão, não um histórico do veículo.",
+        "parameters": [
+          {
+            "name": "placa",
+            "description": "Placa do veículo no padrão antigo (`ABC1234`) ou Mercosul (`ABC1C34`). Aceita letras minúsculas, hífen e espaços: hífens e espaços são removidos e as letras convertidas para maiúsculas antes da validação (ex.: `abc-1234` é tratada como `ABC1234`).",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "ABC1234"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacaInfo"
+                },
+                "examples": {
+                  "Padrão antigo": {
+                    "summary": "Placa no padrão antigo convertida para Mercosul",
+                    "value": {
+                      "placa": "ABC1234",
+                      "padrao": "antigo",
+                      "placa_equivalente": "ABC1C34"
+                    }
+                  },
+                  "Padrão Mercosul": {
+                    "summary": "Placa Mercosul convertida para o padrão antigo",
+                    "value": {
+                      "placa": "ABC1C34",
+                      "padrao": "mercosul",
+                      "placa_equivalente": "ABC1234"
+                    }
+                  },
+                  "Mercosul sem equivalente": {
+                    "summary": "Placa Mercosul com 5º caractere de K a Z (sem equivalente no padrão antigo)",
+                    "value": {
+                      "placa": "ABC1K34",
+                      "padrao": "mercosul",
+                      "placa_equivalente": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Placa em formato inválido (não corresponde ao padrão antigo nem ao Mercosul)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                },
+                "example": {
+                  "message": "Placa AB12345 inválida. Use o padrão antigo (ABC1234) ou Mercosul (ABC1C34).",
+                  "type": "bad_request",
+                  "name": "BadRequestError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "PlacaInfo": {
+        "title": "PlacaInfo",
+        "description": "Resultado da validação de formato e da conversão de uma placa de veículo",
+        "required": ["placa", "padrao", "placa_equivalente"],
+        "type": "object",
+        "properties": {
+          "placa": {
+            "type": "string",
+            "description": "Placa normalizada (sem hífen ou espaços, com letras maiúsculas)",
+            "example": "ABC1234"
+          },
+          "padrao": {
+            "type": "string",
+            "enum": ["antigo", "mercosul"],
+            "description": "Padrão identificado para a placa",
+            "example": "antigo"
+          },
+          "placa_equivalente": {
+            "type": "string",
+            "nullable": true,
+            "description": "Placa equivalente no outro padrão, obtida pela regra de conversão do 5º caractere. É `null` para placas Mercosul com 5º caractere de K a Z, que não têm equivalente no padrão antigo.",
+            "example": "ABC1C34"
+          }
+        },
+        "example": {
+          "placa": "ABC1234",
+          "padrao": "antigo",
+          "placa_equivalente": "ABC1C34"
+        }
+      }
+    }
+  }
+}
