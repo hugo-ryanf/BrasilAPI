@@ -117,3 +117,34 @@ riscos) sem código; commit; resumo de 10 linhas; esperar o ok.
 - Estrutura do service: CLAUDE.md mostra `services/{domínio}/`; o guia diz
   `services/{dominio}.js`, com pasta só para múltiplos sub-serviços. Sigo o guia (pedido explícito).
 - CLAUDE.md exige “`npm run fix` sem erros restantes”, mas o `main` do upstream não passa.
+
+### Checkpoint — resposta do usuário (08:28)
+O usuário escolheu a opção **A** do lint (commit separado) e aprovou o formato do JSON, a tag
+`PLACA` em “Geral” e a normalização permissiva.
+
+---
+
+## Etapa 1.5 — Lint pré-existente (opção A) (08:28–08:33)
+
+### O que foi feito
+| Hora | Ação | Resultado |
+|---|---|---|
+| 08:29 | `npm run fix` | 14 arquivos alterados automaticamente; **6 erros restantes** |
+| 08:30 | `tests/cep-v1.test.js`: removido `import { testCorsForRoute }` sem uso | `no-unused-vars` resolvido |
+| 08:30 | `tests/cpetc/previsao-v1.test.js`: teste comentado (`/* test(...) */`) → `test.skip(...)`, TODO mantido | `@vitest/no-commented-out-tests` resolvido |
+| 08:30 | `tests/docs-spec-refs.test.js`: `for (const v of ...) walk(v)` → `Object.values(obj).forEach((v) => walk(v))` | `no-restricted-syntax` resolvido |
+| 08:30 | `tests/ibpt-v1.test.js`: removidas 3 cópias **idênticas** de “UF válida: PR” (ncm, nbs, lc116) | 3× `@vitest/no-identical-title` resolvidos; 29 → 26 testes |
+| 08:31 | `npm run fix` | **0 erros**, 15 warnings (`no-console`, pré-existentes), exit 0 |
+| 08:31 | `npx vitest run tests/docs-spec-refs.test.js` | 1/1 passed |
+| 08:32 | `npx vitest list <cada teste alterado>` | todos coletam; `previsao-v1` coleta 0 (ver abaixo) |
+
+### Achado: suítes do CPTEC sempre puladas (pré-existente)
+`tests/cpetc/*.test.js` usam `describeIf(shouldSkipTests)` com `shouldSkipTests = true` no topo
+e só mudam o valor dentro de um `beforeAll`. O `describeIf` é avaliado **na coleta**, antes do
+`beforeAll` rodar → sempre `describe.skip`. Prova: `vitest list tests/cpetc/aeroporto-v1.test.js`
+(arquivo que não toquei) também coleta 0. Não corrigido (fora do escopo; mudaria comportamento).
+
+### Decisões
+- Correções manuais mínimas, sem mudar o que cada teste verifica.
+- `tests/ibpt-v1.test.js` e `tests/pages/api/cptec/v1/cidade/[name].test.js` estavam
+  commitados com CRLF; o commit os normaliza para LF, por isso o diff deles é o arquivo inteiro.

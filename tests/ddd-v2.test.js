@@ -4,7 +4,7 @@ import axios from 'axios';
 
 import { validResponseV2, invalidResponse } from './helpers/ddd';
 
-const requestUrl = (path = "") => `${global.SERVER_URL}/api/ddd/v2${path}`;
+const requestUrl = (path = '') => `${global.SERVER_URL}/api/ddd/v2${path}`;
 
 describe('api/ddd/v2 (E2E)', () => {
   test('Utilizando um DDD válido: 11', async () => {

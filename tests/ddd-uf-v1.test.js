@@ -7,7 +7,7 @@ import {
   invalidResponseByState,
 } from './helpers/ddd';
 
-const requestUrl = (path = "") => `${global.SERVER_URL}/api/ddd/uf/v1${path}`;
+const requestUrl = (path = '') => `${global.SERVER_URL}/api/ddd/uf/v1${path}`;
 
 describe('api/ddd/uf/v1 (E2E)', () => {
   test('Utilizando um estado válido: MT', async () => {

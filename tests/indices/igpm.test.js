@@ -18,7 +18,8 @@ try {
 }
 
 describe.skipIf(shouldSkipTests)('/indices/igpm/v1 (E2E)', () => {
-  const API_URL = (path = "") => `${global.SERVER_URL}/api/indices/igpm/v1${path}`;
+  const API_URL = (path = '') =>
+    `${global.SERVER_URL}/api/indices/igpm/v1${path}`;
 
   const dates = {
     before: '2005-02-10',

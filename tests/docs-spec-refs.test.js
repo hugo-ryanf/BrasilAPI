@@ -11,11 +11,14 @@ describe('spec OpenAPI completa (docs)', () => {
     const broken = [];
     const walk = (obj) => {
       if (!obj || typeof obj !== 'object') return;
-      if (typeof obj.$ref === 'string' && obj.$ref.startsWith('#/components/schemas/')) {
+      if (
+        typeof obj.$ref === 'string' &&
+        obj.$ref.startsWith('#/components/schemas/')
+      ) {
         const n = obj.$ref.split('/').pop();
         if (!schemas[n]) broken.push(obj.$ref);
       }
-      for (const v of Object.values(obj)) walk(v);
+      Object.values(obj).forEach((v) => walk(v));
     };
     walk(spec);
     expect(broken).toEqual([]);

@@ -1,8 +1,6 @@
 import axios from 'axios';
 import { describe, expect, it, test } from 'vitest';
 
-import { testCorsForRoute } from './helpers/cors';
-
 describe('/cep/v1 (E2E)', () => {
   test('Verifica CORS', async () => {
     const requestUrl = `${global.SERVER_URL}/api/cep/v1/05010000`;
@@ -150,7 +148,7 @@ describe('/api/cep/v1/{cep} - Tratamento de Erros', () => {
       const { response } = error;
       expect(response.status).toBe(404);
 
-      const data = response.data;
+      const { data } = response;
       expect(data).toHaveProperty('name', 'CepPromiseError');
       expect(data).toHaveProperty('type', 'service_error');
 
@@ -167,7 +165,7 @@ describe('/api/cep/v1/{cep} - Tratamento de Erros', () => {
       `${global.SERVER_URL}/api/cep/v1/00000000`,
       { validateStatus: () => true }
     );
-    const data = response.data;
+    const { data } = response;
 
     expect(response.status).toBe(404);
 
@@ -183,7 +181,7 @@ describe('/api/cep/v1/{cep} - Tratamento de Erros', () => {
       `${global.SERVER_URL}/api/cep/v1/00000000`,
       { validateStatus: () => true }
     );
-    const data = response.data;
+    const { data } = response;
 
     expect(response.status).toBe(404);
     expect(data.errors).toHaveLength(4);
@@ -208,7 +206,7 @@ describe('/api/cep/v1/{cep} - Testes de Regressão', () => {
     const response = await axios.get(
       `${global.SERVER_URL}/api/cep/v1/01001-000`
     );
-    const data = response.data;
+    const { data } = response;
 
     expect(response.status).toBe(200);
     expect(data).toHaveProperty('cep');
@@ -225,7 +223,7 @@ describe('/api/cep/v1/{cep} - Testes de Regressão', () => {
     const response = await axios.get(
       `${global.SERVER_URL}/api/cep/v1/01001000`
     );
-    const data = response.data;
+    const { data } = response;
 
     expect(response.status).toBe(200);
     expect(data).toHaveProperty('cep');
@@ -243,10 +241,13 @@ describe('/api/cep/v1/{cep} - Testes de Integração', () => {
 
   malformedCases.forEach(({ cep, description }) => {
     it(`deve tratar como 400: ${description}`, async () => {
-      const response = await axios.get(`${global.SERVER_URL}/api/cep/v1/${cep}`, {
-        validateStatus: () => true,
-      });
-      const data = response.data;
+      const response = await axios.get(
+        `${global.SERVER_URL}/api/cep/v1/${cep}`,
+        {
+          validateStatus: () => true,
+        }
+      );
+      const { data } = response;
 
       expect(response.status).toBe(400);
       expect(data).toHaveProperty('name', 'CepPromiseError');
@@ -268,7 +269,7 @@ describe('/api/cep/v1/{cep} - Testes de Integração', () => {
       `${global.SERVER_URL}/api/cep/v1/00000000`,
       { validateStatus: () => true }
     );
-    const data = response.data;
+    const { data } = response;
 
     expect(response.status).toBe(404);
     expect(data).toHaveProperty('name', 'CepPromiseError');
