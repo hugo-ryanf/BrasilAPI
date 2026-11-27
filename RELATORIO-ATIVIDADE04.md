@@ -23,8 +23,9 @@ equivalente no outro padrão. A conversão troca o 5º caractere entre `0–9` e
 Mercosul com `K–Z` não têm equivalente. A entrada aceita minúsculas, hífen e espaço, e um formato
 inválido devolve 400 com o `BadRequestError` do projeto.
 
-**Resultado:** 7 commits na branch `feat/placa`, que somam 23 arquivos e +1854/−590 linhas.
-Desse total, 4 arquivos são a feature, 1 é ajuste de documentação (`basic_info.json`), 14 são
+**Resultado:** 7 commits na branch `feat/placa` até a entrega (`069bba7`…`df010c8`), que somam
+23 arquivos e +1854/−590 linhas em relação ao `main`; depois deles vêm apenas commits de
+correção deste relatório (`git log --oneline main..feat/placa` mostra a lista atual). Desse total, 4 arquivos são a feature, 1 é ajuste de documentação (`basic_info.json`), 14 são
 correções de lint pré-existentes e 4 são os registros do processo e da entrega
 (`NOTAS-AGENTE.md`, `PLANO-AGENTE.md`, `ALTERACOES.md` e este relatório).
 A suíte do endpoint tem 28 testes E2E, todos passando, e o `npm run fix` termina com 0 erros.
