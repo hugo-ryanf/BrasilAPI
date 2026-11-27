@@ -346,3 +346,31 @@ OPTIONS 204; `?placa=XYZ9999` não sobrescreve o parâmetro da rota; `%2F` → 4
   âncoras. O revisor independente, sem o meu viés, achou o buraco.
 - O plano previa a mensagem com a placa (como o CPF); a revisão mostrou que repetir a entrada
   traz mais problema do que ajuda.
+
+Commit: `3e74585 fix(placa): aplica achados da revisão independente`.
+
+---
+
+## Etapa 5 — Entrega (08:47–08:55)
+
+### Pedido
+`ALTERACOES.md` (o que foi adicionado, arquivos, build, testes), `RELATORIO-ATIVIDADE04.md`
+(a partir destas notas, do `git log` e da sessão, com `[PREENCHER]` nas partes do aluno e
+`[CONFIRMAR]` onde faltar evidência), push da branch para o fork e link.
+
+### O que foi feito / comandos e resultados
+| Hora | Comando | Resultado |
+|---|---|---|
+| 08:47 | `TaskStop` no `npm run dev` | o shell parou, mas o `node` filho (PID 11452) **continuou** na porta 3000 |
+| 08:47 | `Get-CimInstance Win32_Process` (PID 11452) | linha de comando confirmou `...\BrasilAPI\node_modules\...\next` → `Stop-Process`; porta livre |
+| 08:48–08:49 | `npm run build` | **exit 0** em ~52 s; rota `λ /api/placa/v1/[placa]` na saída |
+| 08:49 | `npm start` + `curl` `ABC1234` / `ABC1K34` / `AB12345` | 200 / 200 / 400 com o contrato esperado; processo confirmado pela linha de comando e encerrado |
+| 08:50 | `grep -n lint .github/workflows/e2e-tests.yml` | linha 33: `npx eslint pages/ services/ lib/ util/ middlewares/ errors/` — confirma o achado do revisor |
+| 08:50–08:54 | `ALTERACOES.md` e `RELATORIO-ATIVIDADE04.md` escritos | rascunho do ALTERACOES feito no scratchpad durante a revisão (para não mexer no working tree que o revisor lia) |
+
+### Decisões
+- **Build verificado antes de documentar:** o enunciado só pedia `npm install` + `npm run dev`,
+  mas o `ALTERACOES.md` cita `npm run build`; rodei para não documentar algo não testado. Parei o
+  dev antes (os dois usam `.next`).
+- **Antes de matar processos**, confirmei pela linha de comando que eram o `next` deste projeto.
+- O relatório se apoia nestas notas, no `git log` e em saídas de comando.
