@@ -148,3 +148,56 @@ e só mudam o valor dentro de um `beforeAll`. O `describeIf` é avaliado **na co
 - Correções manuais mínimas, sem mudar o que cada teste verifica.
 - `tests/ibpt-v1.test.js` e `tests/pages/api/cptec/v1/cidade/[name].test.js` estavam
   commitados com CRLF; o commit os normaliza para LF, por isso o diff deles é o arquivo inteiro.
+- Commit `1431485` — primeiro commit com `.js`; o hook `lint-staged` rodou e **passou**.
+
+---
+
+## Etapa 2 — Serviço (08:33–08:35)
+
+### Pedido
+Serviço de placa em `services/` com funções puras para normalizar, identificar o padrão e
+converter; testar no terminal com os exemplos; commit.
+
+### O que foi feito
+`services/placa.js` (arquivo único, conforme o guia), exportando:
+- `normalizarPlaca(placa)` — `String(placa ?? '')`, remove `[\s-]`, maiúsculas **só em `a–z`**.
+- `identificarPadrao(placa)` — `'antigo'` (`/^[A-Z]{3}[0-9]{4}$/`), `'mercosul'`
+  (`/^[A-Z]{3}[0-9][A-Z][0-9]{2}$/`) ou `null`.
+- `converterPlaca(placa, padrao = identificarPadrao(placa))` — troca o 5º caractere
+  (0–9 ↔ A–J); Mercosul com K–Z → `null`.
+- `consultarPlaca(entrada)` — orquestra; lança `BadRequestError` (defaults
+  `name: 'BadRequestError'`, `type: 'bad_request'`) com mensagem
+  `Placa <normalizada|(vazia)> inválida. Use o padrão antigo (ABC1234) ou Mercosul (ABC1C34).`
+- Constantes exportadas `PADRAO_ANTIGO` / `PADRAO_MERCOSUL`.
+
+### Comandos e resultados
+| Hora | Comando | Resultado |
+|---|---|---|
+| 08:34 | `npx vite-node <scratchpad>/teste-placa.mjs` (20 entradas + ida-e-volta 0..9) | todos conforme a especificação — tabela abaixo |
+| 08:34 | `npx eslint services/placa.js` | 0 problemas |
+
+| Entrada | Resultado |
+|---|---|
+| `ABC1234`, `abc-1234`, `ABC 1234` | antigo → `ABC1C34` |
+| `ABC1C34`, `abc1c34` | mercosul → `ABC1234` |
+| `ABC1K34` | mercosul → `null` |
+| `ABC1034` ↔ `ABC1A34`, `ABC1934` ↔ `ABC1J34` | limites corretos |
+| `AB12345`, `" "`, `""`, `ABC123`, `ABC12345`, `ABC@1234`, `ABC.1234`, `1BC1234`, `ABCD234`, `abı1234` | `BadRequestError 400 bad_request` |
+| `converterPlaca(converterPlaca('ABC1{d}34'))` para d = 0..9 | `true` |
+
+### Decisões
+- **Maiúsculas só para ASCII:** `'ı'.toUpperCase() === 'I'`, então um `toUpperCase()` genérico
+  aceitaria `abı1234` como `ABI1234`. Com `.replace(/[a-z]/g, …)` o caractere permanece e a
+  validação o rejeita (testado).
+- **Funções síncronas:** não há I/O; o handler usa o retorno direto.
+- **Mensagem com a placa normalizada** (como o CPF faz com o CPF formatado); entrada vazia
+  aparece como `(vazia)`.
+- Teste rápido via `vite-node` (já vem com o Vitest — nenhuma dependência nova) porque o
+  serviço usa ESM e o alias `@/`, que o `node` puro não resolve.
+
+### O que deu errado
+- Um script de apoio (resumo do relatório JSON do ESLint) falhou duas vezes: as barras
+  invertidas `\\` se perdiam entre o Git Bash e o Node (`SyntaxError`). Contornei com
+  `String.fromCharCode(92)`. Não afetou o projeto.
+- Primeira versão da mensagem de erro tinha um template literal quebrado em 3 linhas
+  (difícil de ler); refatorado para `const placaExibida = placa || '(vazia)'`.
