@@ -62,3 +62,58 @@ para a saída ficar focada (no `vite.config.js` ele está ligado por padrão).
   com caminho absoluto `/Users/cora/git/BrasilAPI/.claude/hooks/pre-merge-check.sh`
   (máquina de um mantenedor). Nesta máquina o caminho não existe; o hook só intercepta
   `gh pr merge`, que não será usado. Não alterado.
+
+---
+
+## Etapa 1 — Plano / checkpoint (08:20–08:25)
+
+### Pedido
+Ler CLAUDE.md, CONTRIBUTING.md, docs/ENDPOINT_GUIDE.md, o endpoint de CPF (rota, serviço,
+teste) e `testCorsForRoute`; escrever `PLANO-AGENTE.md` (arquivos, JSON, casos de teste,
+riscos) sem código; commit; resumo de 10 linhas; esperar o ok.
+
+### O que foi feito
+- Lidos também: `app.js`, `errors/BaseError.js`, `errors/BadRequestError.js`,
+  `middlewares/errorHandler.js`, `services/getJsonDoc.js`, `pages/docs/doc/cpf.json`,
+  `pages/docs/doc/basic_info.json`, `tests/helpers/server/setup.js`, `tests/docs-spec-refs.test.js`.
+- **Estilo de nomes de campo** (script Node sobre `components.schemas` de todos os
+  `pages/docs/doc/*.json`): **157 campos snake_case** (maioria em português: `razao_social`,
+  `cotacao_compra`) × **15 camelCase** (`isValid` do CPF, `codigoFipe` da FIPE…). → proposta
+  `placa` / `padrao` / `placa_equivalente`.
+- **Tipos de erro** (`grep "type: '...'"` em `services/` e `pages/api/`): predomina snake_case
+  (`validation_error`, `bad_request`, `not_found`). → `BadRequestError` com defaults
+  (`name: 'BadRequestError'`, `type: 'bad_request'`).
+- **Import do helper de CORS:** todos os testes reais usam `./helpers/cors`; não existe
+  `tests/helpers/index.js`.
+- **Redoc / `x-tagGroups`:** `basic_info.json` define grupos; o CPF não está em nenhum.
+
+### Erro encontrado e corrigido: CRLF no checkout (08:20–08:22)
+- `npx eslint . --ext .js` no repo **limpo** → **19.638 problemas**, quase todos
+  `prettier/prettier: Delete ␍`.
+- Causa (`git config --show-origin core.autocrlf`): `C:/Program Files/Git/etc/gitconfig` →
+  `core.autocrlf=true` (padrão do Git para Windows). `git ls-files --eol app.js` →
+  `i/lf w/crlf`: índice em LF, disco em CRLF. `.editorconfig` e `.prettierrc` exigem LF.
+- Correção (só neste clone): `git config --local core.autocrlf false`,
+  `git rm --cached -r -q . && git reset --hard -q HEAD` (backup do `PLANO-AGENTE.md`,
+  não rastreado, feito antes no scratchpad). Depois: `i/lf w/lf`.
+- Resultado: **19.638 → 604 problemas** (589 erros, 15 warnings).
+
+### Achado que bloqueia: lint pré-existente no upstream
+- Os 589 erros restantes estão em 13 arquivos de `tests/` de outros domínios + `vite.config.js`
+  (14 arquivos); os 15 warnings são `no-console` em 5 arquivos de teste.
+  `git ls-files --eol | grep i/crlf` → `tests/ibpt-v1.test.js` e
+  `tests/pages/api/cptec/v1/cidade/[name].test.js` estão **commitados com CRLF**.
+- `npx eslint . --ext .js --fix-dry-run` → alteraria 14 arquivos e sobrariam **6 erros não
+  corrigíveis automaticamente** (detalhes na seção 6 do PLANO).
+- Implicação: o hook `pre-commit` (`lint-staged` → `npm run fix` → `eslint . --fix` no repo
+  todo) vai falhar em qualquer commit com `.js`. Levado ao checkpoint com duas opções.
+
+### Divergências adicionais (código × CLAUDE.md)
+- `pages/api/cpf/v1/[cpf].js`: o primeiro `BadRequestError` tem `type` e `name` **trocados**
+  (`type: 'BadRequestError', name: 'bad_request'`); o segundo está certo.
+- `tests/cpf-v1.test.js` “CPF inválido (valor) 00000000000”: teste vazio (ver Etapa 0).
+- Import de CORS: CLAUDE.md usa `'../helpers'`, o guia usa `'../helpers/cors'` — ambos
+  quebrariam a partir de `tests/`. Sigo o código real (`'./helpers/cors'`).
+- Estrutura do service: CLAUDE.md mostra `services/{domínio}/`; o guia diz
+  `services/{dominio}.js`, com pasta só para múltiplos sub-serviços. Sigo o guia (pedido explícito).
+- CLAUDE.md exige “`npm run fix` sem erros restantes”, mas o `main` do upstream não passa.
