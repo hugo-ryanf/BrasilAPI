@@ -7,8 +7,8 @@ import { testCorsForRoute } from './helpers/cors';
 // definido no `beforeAll` de `tests/helpers/server/setup.js`.
 const urlDaPlaca = (placa) => `${global.SERVER_URL}/api/placa/v1/${placa}`;
 
-const mensagemDeErro = (placa) =>
-  `Placa ${placa} inválida. Use o padrão antigo (ABC1234) ou Mercosul (ABC1C34).`;
+const MENSAGEM_DE_ERRO =
+  'Placa inválida. Use o padrão antigo (ABC1234) ou Mercosul (ABC1C34).';
 
 describe('api/placa/v1 (E2E)', () => {
   describe('GET /api/placa/v1/:placa com placa válida', () => {
@@ -125,64 +125,50 @@ describe('api/placa/v1 (E2E)', () => {
       // `toHaveProperty` com valor compara por igualdade (como `toEqual`),
       // então falha se o corpo tiver campos a mais ou a menos.
       await expect(requisicao).rejects.toHaveProperty('response.data', {
-        message:
-          'Placa AB12345 inválida. Use o padrão antigo (ABC1234) ou Mercosul (ABC1C34).',
+        message: MENSAGEM_DE_ERRO,
         type: 'bad_request',
         name: 'BadRequestError',
       });
     });
 
     test.each([
+      { descricao: 'placa vazia', entrada: '%20' },
+      { descricao: 'placa curta demais', entrada: 'ABC123' },
+      { descricao: 'placa longa demais', entrada: 'ABC12345' },
+      { descricao: 'placa com @', entrada: 'ABC%401234' },
+      { descricao: 'placa com ponto', entrada: 'ABC.1234' },
+      { descricao: 'número na posição de letra', entrada: '1BC1234' },
+      { descricao: 'letra na posição de número', entrada: 'ABCD234' },
+      // Os 3 casos abaixo derrubam regex sem as âncoras ^ e $.
       {
-        descricao: 'placa vazia',
-        entrada: '%20',
-        placaNaMensagem: '(vazia)',
+        descricao: 'Mercosul com caractere a mais no fim',
+        entrada: 'ABC1C345',
       },
       {
-        descricao: 'placa curta demais',
-        entrada: 'ABC123',
-        placaNaMensagem: 'ABC123',
+        descricao: 'antiga com caractere a mais no início',
+        entrada: 'XABC1234',
       },
       {
-        descricao: 'placa longa demais',
-        entrada: 'ABC12345',
-        placaNaMensagem: 'ABC12345',
+        descricao: 'Mercosul com caractere a mais no início',
+        entrada: 'XABC1C34',
       },
-      {
-        descricao: 'placa com @',
-        entrada: 'ABC%401234',
-        placaNaMensagem: 'ABC@1234',
-      },
-      {
-        descricao: 'placa com ponto',
-        entrada: 'ABC.1234',
-        placaNaMensagem: 'ABC.1234',
-      },
-      {
-        descricao: 'número na posição de letra',
-        entrada: '1BC1234',
-        placaNaMensagem: '1BC1234',
-      },
-      {
-        descricao: 'letra na posição de número',
-        entrada: 'ABCD234',
-        placaNaMensagem: 'ABCD234',
-      },
-    ])(
-      'retorna 400 para $descricao ($entrada)',
-      async ({ entrada, placaNaMensagem }) => {
-        await expect(axios.get(urlDaPlaca(entrada))).rejects.toMatchObject({
-          response: {
-            status: 400,
-            data: {
-              name: 'BadRequestError',
-              type: 'bad_request',
-              message: mensagemDeErro(placaNaMensagem),
-            },
+      // `ı` (i sem ponto) vira `I` com toUpperCase(); deve ser rejeitado.
+      { descricao: 'letra não ASCII (ı)', entrada: 'ab%C4%B11234' },
+      // Só o espaço comum é removido; tab e NBSP não.
+      { descricao: 'tab no lugar do espaço', entrada: 'ABC%091234' },
+      { descricao: 'espaço não separável (NBSP)', entrada: 'ABC%C2%A01234' },
+    ])('retorna 400 para $descricao ($entrada)', async ({ entrada }) => {
+      await expect(axios.get(urlDaPlaca(entrada))).rejects.toMatchObject({
+        response: {
+          status: 400,
+          data: {
+            name: 'BadRequestError',
+            type: 'bad_request',
+            message: MENSAGEM_DE_ERRO,
           },
-        });
-      }
-    );
+        },
+      });
+    });
   });
 
   testCorsForRoute('/api/placa/v1/ABC1234');

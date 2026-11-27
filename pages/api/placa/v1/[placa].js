@@ -1,9 +1,9 @@
 import app from '@/app';
-import { consultarPlaca } from '@/services/placa';
+import { analisarPlaca } from '@/services/placa';
 
 async function getPlaca(request, response) {
   const { placa } = request.query;
-  const data = consultarPlaca(placa);
+  const data = analisarPlaca(placa);
   return response.status(200).json(data);
 }
 

@@ -289,3 +289,60 @@ código de propósito e ver os testes certos falharem prova que eles verificam o
 - `test.each` com `$descricao` nos títulos mantém títulos únicos (`@vitest/no-identical-title`).
 - Coverage não foi medido: os testes são E2E contra o `next dev` (outro processo), então o
   istanbul do processo do Vitest não instrumenta o serviço — o número sairia 0% e enganaria.
+
+Commit: `5b8f777 feat(placa): adiciona endpoint GET /api/placa/v1/{placa} com testes e documentação`.
+
+---
+
+## Etapa 4 — Revisão independente (08:39–08:47)
+
+### Pedido
+Subagente novo, que não viu a implementação, revisa a branch contra o CLAUDE.md e a seção
+“Bloqueiam o merge”; corrigir o que ele encontrar; registrar o que foi apontado e o que mudou.
+
+### Como o revisor foi configurado
+Subagente `general-purpose`, em segundo plano (28 tool calls, ~346 s). O prompt **não** trazia
+nenhuma conclusão minha nem a lista de divergências — só a descrição da feature (a mesma do
+enunciado), os documentos a ler, o roteiro (`git log/diff main..feat/placa`, rodar testes,
+`eslint` sem `--fix`, `curl` com entradas arriscadas, checklist item a item) e regras de
+**somente leitura** (sem editar, sem `git` que altere estado, sem `npm run fix`, sem `npm test`).
+Ao final ele confirmou `git status` limpo e HEAD intacta.
+
+### O que ele apontou × o que mudou
+Veredito dele: **“aprovaria com ressalvas”**. Checklist “Bloqueiam o merge”: os 7 itens
+**passam** (compatibilidade, OpenAPI, testes 22/22, secrets, sem banco/serviço pago, ESLint
+0 erros, Conventional Commits).
+
+| # | Severidade (dele) | Achado | Decisão |
+|---|---|---|---|
+| 1 | BLOQUEANTE (fora da lista do CLAUDE.md) | `NOTAS-AGENTE.md` e `PLANO-AGENTE.md` na raiz não pertencem ao upstream | **Não aplicado.** São entregáveis pedidos explicitamente pelo usuário (“na raiz”, com commit); não haverá PR. Em um PR real, ficariam fora da branch |
+| 2 | SUGESTÃO | commit `1431485` (lint de 14 arquivos alheios) fora do escopo; confirmou que as mudanças são seguras (`git diff -w`) e **descobriu que o CI do upstream só roda lint em `pages/ services/ lib/ util/ middlewares/ errors/`** (`.github/workflows/e2e-tests.yml:33`) — o erro só aparece no hook local | **Não aplicado.** Opção A escolhida pelo usuário no checkpoint. Achado do CI registrado |
+| 3 | SUGESTÃO | testes passariam com código errado: tirar `$` de `REGEX_MERCOSUL` ou `^` de `REGEX_ANTIGO`, ou trocar a maiúscula ASCII por `toUpperCase()`, não derrubava nenhum teste | **Aplicado.** +6 casos de 400: `ABC1C345`, `XABC1234`, `XABC1C34`, `ab%C4%B11234` (`ı`), `ABC%091234` (tab), `ABC%C2%A01234` (NBSP). 22 → **28 testes** |
+| 4 | NIT | `\s` remove tab, LF, NBSP, U+2003 e BOM — mais amplo que “hífen e espaço” | **Aplicado.** `/[\s-]/g` → `/[ -]/g`; doc do parâmetro atualizada |
+| 5 | NIT | mensagem repete a entrada normalizada (`ABC1234.JSON`, caixa mista, `\u0000`, sem limite de tamanho — 8000 chars → corpo de 8131 bytes) | **Aplicado.** Mensagem fixa: `Placa inválida. Use o padrão antigo (ABC1234) ou Mercosul (ABC1C34).` (some o caso `(vazia)`); doc e testes atualizados |
+| 6 | NIT | `consultarPlaca` sugere consulta a registro | **Aplicado.** Renomeada para `analisarPlaca` (serviço + handler) |
+| 7 | NIT | `converterPlaca` exportada confia no `padrao` recebido (`converterPlaca('ABC1234','mercosul')` → `'ABC1-1534'`) | **Aplicado.** Parâmetro removido; a função identifica o padrão sozinha e devolve `null` se o formato for inválido |
+
+Itens que ele conferiu sem problema: POST/PUT/DELETE/PATCH → 404 JSON (`onNoMatch`), HEAD 200,
+OPTIONS 204; `?placa=XYZ9999` não sobrescreve o parâmetro da rota; `%2F` → 400; URL > 16 KB → 431
+(Node, antes do handler); 400 também sai com `s-maxage=86400` (aceitável, função determinística).
+
+### Verificação das correções
+| Hora | Comando | Resultado |
+|---|---|---|
+| 08:45 | `npx vitest run tests/placa-v1.test.js` | **28/28 passed** |
+| 08:45 | mutante: `REGEX_MERCOSUL` sem `$` | 1 falhou (`ABC1C345`) |
+| 08:45 | mutante: `REGEX_ANTIGO` sem `^` | 1 falhou (`XABC1234`) |
+| 08:46 | mutante: `.toUpperCase()` genérico | 1 falhou (`ı`) |
+| 08:46 | mutante: `/[\s-]/g` de volta | 2 falharam (tab, NBSP) |
+| 08:46 | restauração (`diff -q` contra backup) + suíte | idêntico; 28/28 passed |
+| 08:46 | `npm run fix` | 0 erros, 15 warnings pré-existentes; reformatou `tests/placa-v1.test.js` (Prettier) |
+| 08:46 | `docs-spec-refs` | 1/1 passed |
+| 08:46 | `curl` `ABC1234`, `ABC1K34`, `AB12345`, `ABC%091234`, `ABC%00` | 200, 200, 400, 400, 400 — mensagem fixa |
+
+### O que deu errado / lições
+- Minha suíte inicial (e a verificação por mutação que eu mesmo fiz na Etapa 3) **não pegava**
+  regex sem âncora: eu testei mutantes na conversão e na validação como um todo, não nas
+  âncoras. O revisor independente, sem o meu viés, achou o buraco.
+- O plano previa a mensagem com a placa (como o CPF); a revisão mostrou que repetir a entrada
+  traz mais problema do que ajuda.

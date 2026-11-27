@@ -14,7 +14,7 @@
         "parameters": [
           {
             "name": "placa",
-            "description": "Placa do veículo no padrão antigo (`ABC1234`) ou Mercosul (`ABC1C34`). Aceita letras minúsculas, hífen e espaços: hífens e espaços são removidos e as letras convertidas para maiúsculas antes da validação (ex.: `abc-1234` é tratada como `ABC1234`).",
+            "description": "Placa do veículo no padrão antigo (`ABC1234`) ou Mercosul (`ABC1C34`). Aceita letras minúsculas, hífen e espaço: hífens e espaços (o espaço comum; tab e outros espaços Unicode não) são removidos em qualquer posição e as letras convertidas para maiúsculas antes da validação (ex.: `abc-1234` é tratada como `ABC1234`).",
             "in": "path",
             "required": true,
             "schema": {
@@ -68,7 +68,7 @@
                   "$ref": "#/components/schemas/ErrorMessage"
                 },
                 "example": {
-                  "message": "Placa AB12345 inválida. Use o padrão antigo (ABC1234) ou Mercosul (ABC1C34).",
+                  "message": "Placa inválida. Use o padrão antigo (ABC1234) ou Mercosul (ABC1C34).",
                   "type": "bad_request",
                   "name": "BadRequestError"
                 }
